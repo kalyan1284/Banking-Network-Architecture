@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Banking Network Architecture — Interactive Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #f43f5e;
+      --purple: #a78bfa;
+      --amber: #f59e0b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    header h1 { font-size: 1.55rem; color: #fff; }
+    header p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .badges span {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 1.08rem;
+      margin-bottom: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .node {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .node:hover, .node.active {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.15);
+    }
+    .node .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .tag-wan { background: rgba(56,189,248,0.18); color: #38bdf8; }
+    .tag-dmz { background: rgba(244,63,94,0.18); color: #fb7185; }
+    .tag-core { background: rgba(16,185,129,0.18); color: #34d399; }
+    .tag-vpn { background: rgba(167,139,250,0.18); color: #c4b5fd; }
+    .node h3 { font-size: 0.98rem; color: #fff; }
+    .node p { font-size: 0.82rem; color: var(--muted); }
+    .inspector-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .inspector-box h3 { color: #fff; margin-bottom: 8px; font-size: 1.05rem; }
+    .inspector-box ul { padding-left: 18px; color: #cbd5e1; font-size: 0.88rem; }
+    .inspector-box li { margin-bottom: 6px; }
+    .sim-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    .log-output {
+      margin-top: 12px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.82rem;
+      color: #34d399;
+      min-height: 74px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #1f2937;
+    }
+    th { color: var(--accent); background: #0f172a; }
+    .pill-ok { color: #34d399; font-weight: 700; }
+    .pill-deny { color: #fb7185; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🏦 Enterprise Banking System — Interactive Topology & Security Dashboard</h1>
+        <p>Click any network zone to inspect routing protocols, VLAN isolation, and Zero-Trust ACL policies.</p>
+      </div>
+      <div class="badges">
+        <span>PCI-DSS Compliant</span>
+        <span>99.999% HA</span>
+        <span>IPsec AES-256</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>🗺️ Interactive Architecture Zones (Click a Zone)</h2>
+        <div class="zone-grid">
+          <div class="node active" onclick="selectZone('wan', this)">
+            <span class="tag tag-wan">Edge & WAN</span>
+            <h3>Dual-Homed ISP & eBGP Edge</h3>
+            <p>ISP-A (AS 64512) & ISP-B (AS 64513) with sub-3s IP SLA failover.</p>
+          </div>
+          <div class="node" onclick="selectZone('dmz', this)">
+            <span class="tag tag-dmz">DMZ 172.16.10.0/24</span>
+            <h3>Public Web & Mobile API</h3>
+            <p>WAF + Reverse Proxy isolated behind Active/Standby ASA NGFW.</p>
+          </div>
+          <div class="node" onclick="selectZone('core', this)">
+            <span class="tag tag-core">OSPF Area 0</span>
+            <h3>Core & Distribution Layer</h3>
+            <p>40G LACP EtherChannel + HSRP Gateway Redundancy + Extended ACLs.</p>
+          </div>
+          <div class="node" onclick="selectZone('db', this)">
+            <span class="tag tag-dmz">PCI-DSS Tier-0</span>
+            <h3>Core Database & HSM Cluster</h3>
+            <p>VLAN 20 (10.10.20.0/24) — Zero direct user or DMZ access permitted.</p>
+          </div>
+          <div class="node" onclick="selectZone('access', this)">
+            <span class="tag tag-core">Layer 2 Hardened</span>
+            <h3>Teller, ATM & Corporate LAN</h3>
+            <p>802.1X Auth, DHCP Snooping, Dynamic ARP Inspection, Port-Security.</p>
+          </div>
+          <div class="node" onclick="selectZone('vpn', this)">
+            <span class="tag tag-vpn">IPsec AES-256</span>
+            <h3>Remote Branch Offices</h3>
+            <p>Dhaka Gulshan & Chittagong branches over encrypted GRE/IPsec VPN.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔍 Zone Inspector & Packet Flow Simulator</h2>
+        <div class="inspector-box" id="inspector">
+          <h3>Dual-Homed ISP & eBGP Edge (AS 65001)</h3>
+          <ul>
+            <li><strong>Devices:</strong> HQ-EDGE-RTR1, HQ-EDGE-RTR2, ISP-A, ISP-B</li>
+            <li><strong>Routing:</strong> eBGP with Local Preference & IP SLA track objects</li>
+            <li><strong>Failover SLA:</strong> &lt; 3 seconds automatic WAN link switchover</li>
+            <li><strong>Hardening:</strong> BGP MD5 peer authentication, anti-spoofing uRPF</li>
+          </ul>
+        </div>
+
+        <div class="sim-controls">
+          <button onclick="simulateTraffic('allow_web')">▶ Test: Customer → Web Portal</button>
+          <button onclick="simulateTraffic('block_db')">🛡️ Test: Teller → Core DB</button>
+          <button onclick="simulateTraffic('vpn_branch')">🔒 Test: Branch ATM → HQ Switch</button>
+        </div>
+        <div class="log-output" id="sim-log">
+          [READY] Select a packet simulation test above to verify firewall & ACL enforcement...
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 VLAN Segmentation & Zero-Trust Access Matrix</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>VLAN</th>
+            <th>Zone / Department</th>
+            <th>Subnet</th>
+            <th>HSRP VIP</th>
+            <th>Core DB Access</th>
+            <th>Primary Security Control</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>VLAN 10</strong></td><td>Core Banking App Servers</td><td>10.10.10.0/24</td><td>10.10.10.1</td><td class="pill-ok">PERMIT (SQL 1521/5432)</td><td>App-to-DB Micro-Segmentation ACL</td></tr>
+          <tr><td><strong>VLAN 20</strong></td><td>Core Database & HSM</td><td>10.10.20.0/24</td><td>10.10.20.1</td><td class="pill-ok">INTERNAL CLUSTER</td><td>PCI-DSS Strict Inbound/Outbound ACL</td></tr>
+          <tr><td><strong>VLAN 30</strong></td><td>Teller Workstations</td><td>10.10.30.0/24</td><td>10.10.30.1</td><td class="pill-deny">DENY (LOGGED)</td><td>802.1X + Sticky MAC + DAI</td></tr>
+          <tr><td><strong>VLAN 40</strong></td><td>ATM Terminals</td><td>10.10.40.0/24</td><td>10.10.40.1</td><td class="pill-deny">DENY (LOGGED)</td><td>Isolated VRF + ISO-8583 Port Only</td></tr>
+          <tr><td><strong>VLAN 60</strong></td><td>SOC / SIEM / Management</td><td>10.10.60.0/24</td><td>10.10.60.1</td><td class="pill-ok">JUMP HOST SSHv2</td><td>TACACS+ RBAC + Syslog + SNMPv3</td></tr>
+          <tr><td><strong>DMZ</strong></td><td>Internet Banking & API</td><td>172.16.10.0/24</td><td>172.16.10.1</td><td class="pill-deny">DENY (FIREWALL DROP)</td><td>Cisco ASA Active/Standby Stateful Inspection</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const zoneData = {
+      wan: {
+        title: "Dual-Homed ISP & eBGP Edge (AS 65001)",
+        items: [
+          "<strong>Devices:</strong> HQ-EDGE-RTR1, HQ-EDGE-RTR2, ISP-A, ISP-B",
+          "<strong>Routing:</strong> eBGP with Local Preference & IP SLA track objects",
+          "<strong>Failover SLA:</strong> &lt; 3 seconds automatic WAN link switchover",
+          "<strong>Hardening:</strong> BGP MD5 peer authentication, uRPF enabled"
+        ]
+      },
+      dmz: {
+        title: "Demilitarized Zone (DMZ — 172.16.10.0/24)",
+        items: [
+          "<strong>Hosts:</strong> Internet Banking Web (172.16.10.10), Mobile API (172.16.10.20)",
+          "<strong>Firewall Rule:</strong> Inbound TCP/443 HTTPS only via Static NAT",
+          "<strong>Zero-Trust Rule:</strong> Direct DMZ-to-Database traffic explicitly dropped",
+          "<strong>Inspection:</strong> Deep Packet Inspection + IPS/IDS signatures active"
+        ]
+      },
+      core: {
+        title: "Core & Distribution Layer (OSPF Area 0)",
+        items: [
+          "<strong>Core Interconnect:</strong> 4x10Gbps LACP EtherChannel (Port-Channel 1)",
+          "<strong>Gateway Redundancy:</strong> HSRP Active/Standby with sub-second preemption",
+          "<strong>Routing Security:</strong> OSPF MD5 message-digest authentication",
+          "<strong>Policy Boundary:</strong> Extended ACLs enforced at Distribution SVIs"
+        ]
+      },
+      db: {
+        title: "PCI-DSS Core Database & HSM Cluster (VLAN 20)",
+        items: [
+          "<strong>Subnet:</strong> 10.10.20.0/24 (HSRP Virtual Gateway: 10.10.20.1)",
+          "<strong>Allowed Sources:</strong> Core App Middleware (VLAN 10) on TCP 1521/5432 only",
+          "<strong>Blocked Sources:</strong> Tellers, ATMs, Corporate, Guest, and DMZ hosts",
+          "<strong>Auditing:</strong> Every denied packet logged to SOC SIEM (10.10.60.20)"
+        ]
+      },
+      access: {
+        title: "Hardened Access Layer (VLANs 30, 40, 50, 70)",
+        items: [
+          "<strong>Anti-Spoofing:</strong> DHCP Snooping + Dynamic ARP Inspection (DAI)",
+          "<strong>Port Hardening:</strong> Sticky MAC Port-Security (Max 2 MACs) + BPDU Guard",
+          "<strong>Voice QoS:</strong> VoIP (VLAN 70) prioritized with DSCP EF (46)",
+          "<strong>Unused Ports:</strong> Assigned to Blackhole VLAN 99 and administratively shut down"
+        ]
+      },
+      vpn: {
+        title: "Encrypted Branch WAN (IKEv2 AES-256 IPsec VPN)",
+        items: [
+          "<strong>Branches:</strong> Branch 01 Dhaka Gulshan (Area 1) & Branch 02 Chittagong (Area 2)",
+          "<strong>Cryptography:</strong> IKEv2, AES-256-CBC, SHA-384 integrity, DH Group 14",
+          "<strong>Tunneling:</strong> GRE over IPsec transport mode supporting OSPF dynamic routing",
+          "<strong>ATM Isolation:</strong> Dedicated ATM VLAN routed strictly to HQ ISO-8583 switch"
+        ]
+      }
+    };
+
+    function selectZone(key, el) {
+      document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
+      el.classList.add('active');
+      const z = zoneData[key];
+      document.getElementById('inspector').innerHTML =
+        `<h3>${z.title}</h3><ul>${z.items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+    }
+
+    function simulateTraffic(type) {
+      const log = document.getElementById('sim-log');
+      if (type === 'allow_web') {
+        log.style.color = '#34d399';
+        log.innerHTML = '[PERMIT] SRC: 45.120.10.8 (Internet) -> DST: 203.0.113.4:443 (NAT -> 172.16.10.10 DMZ Web)<br>Matched ASA ACL: OUTSIDE_TO_DMZ | TLS 1.3 Session Established.';
+      } else if (type === 'block_db') {
+        log.style.color = '#fb7185';
+        log.innerHTML = '[DENY - LOGGED] SRC: 10.10.30.15 (Teller PC) -> DST: 10.10.20.10:1521 (Core Database)<br>Blocked by DIST-SW1 ACL: TELLER_ISOLATION_ACL | Alert sent to SOC SIEM (10.10.60.20).';
+      } else {
+        log.style.color = '#38bdf8';
+        log.innerHTML = '[ENCRYPTED PERMIT] SRC: 10.20.20.12 (Branch 1 ATM) -> Tunnel0 (ESP AES-256/SHA-384) -> DST: 10.10.10.85:8583<br>Matched ACL: ATM_STRICT_ACL | ISO-8583 Financial Transaction Approved.';
+      }
+    }
+  </script>
+</body>
+</html>
