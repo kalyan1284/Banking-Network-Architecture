@@ -1,4 +1,4 @@
-# 🏦 Enterprise Banking System — Secure Multi-Tier Network Architecture
+# 🏦Banking System — Secure Multi-Tier Network Architecture
 
 ![Cisco](https://img.shields.io/badge/Cisco-Packet_Tracer_%2F_GNS3-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white)
 ![Security](https://img.shields.io/badge/Security-Zero_Trust_%7C_PCI--DSS-critical?style=for-the-badge)
